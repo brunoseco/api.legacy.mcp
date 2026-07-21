@@ -76,6 +76,15 @@ describe("saveConfig", () => {
     const reloaded = loadConfig(configPath);
     expect(reloaded.endpoints.map((e) => e.name)).toEqual(["novo_endpoint"]);
   });
+
+  it("rejects saving idp.type none without ALLOW_INSECURE", () => {
+    process.env.ALLOW_INSECURE = "false";
+    writeFileSync(configPath, JSON.stringify(validConfig));
+    process.env.ALLOW_INSECURE = "true";
+    const config = loadConfig(configPath);
+    process.env.ALLOW_INSECURE = "false";
+    expect(() => saveConfig(config, configPath)).toThrow(/ALLOW_INSECURE/);
+  });
 });
 
 describe("requireEnv", () => {

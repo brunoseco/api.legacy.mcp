@@ -13,6 +13,12 @@ export function requireEnv(name: string): string {
   return value;
 }
 
+function assertAllowInsecure(config: AppConfig): void {
+  if (config.idp.type === "none" && process.env.ALLOW_INSECURE !== "true") {
+    throw new Error('idp.type "none" só é permitido com ALLOW_INSECURE=true no ambiente.');
+  }
+}
+
 function parseAndValidate(raw: string): AppConfig {
   let json: unknown;
   try {
@@ -28,9 +34,7 @@ function parseAndValidate(raw: string): AppConfig {
   }
 
   const config = result.data;
-  if (config.idp.type === "none" && process.env.ALLOW_INSECURE !== "true") {
-    throw new Error('idp.type "none" só é permitido com ALLOW_INSECURE=true no ambiente.');
-  }
+  assertAllowInsecure(config);
   return config;
 }
 
@@ -50,6 +54,7 @@ export function saveConfig(config: AppConfig, path: string = DEFAULT_CONFIG_PATH
     const issues = result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Não é possível salvar configuração inválida: ${issues}`);
   }
+  assertAllowInsecure(result.data);
   writeFileSync(path, `${JSON.stringify(result.data, null, 2)}\n`, "utf-8");
   cachedConfig = result.data;
 }
