@@ -54,7 +54,7 @@ describe("JwtExternalAuthStrategy — static public key mode", () => {
     expect(result.authenticated).toBe(false);
   });
 
-  it("rejects a token signed with an algorithm outside the whitelist", async () => {
+  it("rejects a token signed with a different key (signature mismatch)", async () => {
     const { privateKey, publicKey } = await jose.generateKeyPair("ES256");
     process.env.TEST_JWT_PUBLIC_KEY = JSON.stringify(await jose.exportJWK(publicKey));
 
@@ -64,6 +64,27 @@ describe("JwtExternalAuthStrategy — static public key mode", () => {
       .setIssuedAt()
       .setExpirationTime("5m")
       .sign(otherPrivateKey);
+
+    const strategy = new JwtExternalAuthStrategy({
+      type: "jwt_external",
+      public_key_ref: "TEST_JWT_PUBLIC_KEY",
+      algorithms: ["ES256"],
+    });
+
+    const result = await strategy.authenticate(requestWithAuth(`Bearer ${forged}`));
+    expect(result.authenticated).toBe(false);
+  });
+
+  it("rejects a token signed with an algorithm outside the whitelist", async () => {
+    const { publicKey } = await jose.generateKeyPair("ES256");
+    process.env.TEST_JWT_PUBLIC_KEY = JSON.stringify(await jose.exportJWK(publicKey));
+
+    const secret = new TextEncoder().encode("some-hmac-secret-unrelated-to-the-es256-key");
+    const forged = await new jose.SignJWT({ sub: "attacker" })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuedAt()
+      .setExpirationTime("5m")
+      .sign(secret);
 
     const strategy = new JwtExternalAuthStrategy({
       type: "jwt_external",

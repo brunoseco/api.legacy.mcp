@@ -37,6 +37,12 @@ export class JwtExternalAuthStrategy implements AuthStrategy {
       issuer: this.config.issuer,
       audience: this.config.audience,
     };
+    if (!this.jwks) {
+      // Resolve (and cache) the static key outside the try block: a missing
+      // env var or malformed key material must throw immediately, not be
+      // reported as an ordinary authentication failure.
+      await this.resolveStaticKey();
+    }
     try {
       const { payload } = this.jwks
         ? await jose.jwtVerify(token, this.jwks, options)
