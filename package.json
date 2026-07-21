@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
+    "postbuild": "node -e \"const fs=require('fs'); fs.cpSync('src/admin/views','dist/admin/views',{recursive:true}); fs.cpSync('src/admin/public','dist/admin/public',{recursive:true})\"",
     "start": "node dist/server.js",
     "test": "vitest run",
     "test:watch": "vitest"
