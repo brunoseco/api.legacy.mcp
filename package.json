@@ -27,6 +27,7 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/jmespath": "^0.15.2",
     "@types/node": "^22.10.2",
     "@types/pug": "^2.0.10",
