@@ -16,7 +16,13 @@ import { registerAdminRoutes } from "./admin/routes.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export function buildApp(): FastifyInstance {
-  const app = Fastify({ logger: true, trustProxy: true });
+  // trustProxy: 1 — trust only the immediate upstream hop (Caddy inside the
+  // compose network), not the whole X-Forwarded-For chain. `true` would trust
+  // every hop and use the left-most (client-claimed) address, which anyone
+  // can forge before it reaches Caddy — defeating rate limiting instead of
+  // fixing it. Trusting exactly one hop means Fastify uses the address Caddy
+  // itself observed, ignoring anything a client tried to prepend.
+  const app = Fastify({ logger: true, trustProxy: 1 });
 
   app.register(formbody);
   app.register(fastifyView, { engine: { pug }, root: path.join(__dirname, "admin/views") });
