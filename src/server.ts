@@ -16,7 +16,7 @@ import { registerAdminRoutes } from "./admin/routes.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export function buildApp(): FastifyInstance {
-  const app = Fastify({ logger: true });
+  const app = Fastify({ logger: true, trustProxy: true });
 
   app.register(formbody);
   app.register(fastifyView, { engine: { pug }, root: path.join(__dirname, "admin/views") });
