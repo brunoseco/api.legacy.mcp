@@ -75,6 +75,48 @@ describe("admin routes", () => {
     expect(loadConfig(configPath).endpoints).toHaveLength(1);
   });
 
+  it("POST /endpoints succeeds when Origin matches the request Host (same-origin)", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/endpoints",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        host: "admin.local",
+        origin: "http://admin.local",
+      },
+      payload: new URLSearchParams({
+        name: "mesmo_origin",
+        description: "d",
+        method: "GET",
+        path: "/x",
+        output_map: "@",
+      }).toString(),
+    });
+    expect(response.statusCode).toBe(200);
+    expect(loadConfig(configPath).endpoints).toHaveLength(1);
+  });
+
+  it("POST /endpoints rejects a cross-origin Origin header with 403", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/endpoints",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        host: "admin.local",
+        origin: "http://evil.example.com",
+      },
+      payload: new URLSearchParams({
+        name: "deveria_ser_bloqueado",
+        description: "d",
+        method: "GET",
+        path: "/x",
+        output_map: "@",
+      }).toString(),
+    });
+    expect(response.statusCode).toBe(403);
+    expect(loadConfig(configPath).endpoints).toHaveLength(0);
+  });
+
   it("POST /endpoints rejects an invalid payload with a 422 and an error fragment", async () => {
     const response = await app.inject({
       method: "POST",

@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { getConfig, saveConfig } from "../config-store.js";
 import { endpointSchema } from "../schema.js";
 import { buildAuthHeaders } from "../mcp/call-legacy-api.js";
@@ -13,7 +13,37 @@ interface EndpointFormBody {
   output_fields_json?: string;
 }
 
+function isSameOrigin(request: FastifyRequest): boolean {
+  const host = request.headers.host;
+  if (!host) return false;
+  const origin = request.headers.origin;
+  if (origin) {
+    try {
+      return new URL(origin).host === host;
+    } catch {
+      return false;
+    }
+  }
+  const referer = request.headers.referer;
+  if (referer) {
+    try {
+      return new URL(referer).host === host;
+    } catch {
+      return false;
+    }
+  }
+  // No Origin/Referer at all — typical of non-browser clients (curl, scripts).
+  // Basic Auth still gates access; don't block legitimate API-style usage.
+  return true;
+}
+
 export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
+  app.addHook("preHandler", async (request, reply) => {
+    if (!isSameOrigin(request)) {
+      reply.code(403).send({ error: "cross-origin request rejected" });
+    }
+  });
+
   app.get("/", async (_request, reply) => {
     const config = getConfig();
     return reply.view("index.pug", { config });
