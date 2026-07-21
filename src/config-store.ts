@@ -1,0 +1,55 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { appConfigSchema, type AppConfig } from "./schema.js";
+
+const DEFAULT_CONFIG_PATH = process.env.CONFIG_PATH ?? "./config/api.json";
+
+let cachedConfig: AppConfig | undefined;
+
+export function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Variável de ambiente obrigatória não definida: ${name}`);
+  }
+  return value;
+}
+
+function parseAndValidate(raw: string): AppConfig {
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch (err) {
+    throw new Error(`Manifesto não é um JSON válido: ${(err as Error).message}`);
+  }
+
+  const result = appConfigSchema.safeParse(json);
+  if (!result.success) {
+    const issues = result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+    throw new Error(`Manifesto inválido: ${issues}`);
+  }
+
+  const config = result.data;
+  if (config.idp.type === "none" && process.env.ALLOW_INSECURE !== "true") {
+    throw new Error('idp.type "none" só é permitido com ALLOW_INSECURE=true no ambiente.');
+  }
+  return config;
+}
+
+export function loadConfig(path: string = DEFAULT_CONFIG_PATH): AppConfig {
+  const raw = readFileSync(path, "utf-8");
+  cachedConfig = parseAndValidate(raw);
+  return cachedConfig;
+}
+
+export function getConfig(): AppConfig {
+  return cachedConfig ?? loadConfig();
+}
+
+export function saveConfig(config: AppConfig, path: string = DEFAULT_CONFIG_PATH): void {
+  const result = appConfigSchema.safeParse(config);
+  if (!result.success) {
+    const issues = result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+    throw new Error(`Não é possível salvar configuração inválida: ${issues}`);
+  }
+  writeFileSync(path, `${JSON.stringify(result.data, null, 2)}\n`, "utf-8");
+  cachedConfig = result.data;
+}
