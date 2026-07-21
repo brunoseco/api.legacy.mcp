@@ -1,0 +1,39 @@
+//- src/admin/views/index.pug
+extends layout.pug
+
+block content
+  section.card
+    h2 API legada
+    p: strong Nome: | #{config.api.name}
+    p: strong Base URL: | #{config.api.base_url}
+    p: strong Auth: | #{config.api.auth.type}
+    p: strong IdP: | #{config.idp.type}
+    button(hx-post="/admin/test-connection" hx-target="#test-result" hx-swap="innerHTML") Testar conexão
+    div#test-result
+
+  section.card
+    h2 Novo endpoint
+    form(hx-post="/admin/endpoints" hx-target="#endpoint-list" hx-swap="outerHTML")
+      label Nome (tool name)
+      input(type="text" name="name" required pattern="[a-zA-Z0-9_-]{1,64}")
+      label Descrição
+      input(type="text" name="description" required)
+      label Método
+      select(name="method")
+        option GET
+        option POST
+        option PUT
+        option PATCH
+        option DELETE
+      label Path (use {param} para path params)
+      input(type="text" name="path" required placeholder="/colaboradores/{matricula}")
+      label Input params (JSON)
+      textarea(name="input_json" rows="4" placeholder='[{"name":"matricula","type":"string","required":true,"description":"Matrícula"}]')
+      label Output map (JMESPath)
+      input(type="text" name="output_map" required placeholder="{nome: pessoa.nomeCompleto}")
+      label Output fields (JSON)
+      textarea(name="output_fields_json" rows="3" placeholder='{"nome":"Nome completo"}')
+      button(type="submit") Salvar
+
+  - var endpoints = config.endpoints
+  include partials/endpoint-list.pug

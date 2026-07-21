@@ -1,0 +1,23 @@
+//- src/admin/views/partials/endpoint-list.pug
+div#endpoint-list
+  h2 Endpoints (#{endpoints.length})
+  table
+    thead
+      tr
+        th Nome
+        th Método
+        th Path
+        th
+    tbody
+      each endpoint in endpoints
+        tr
+          td= endpoint.name
+          td= endpoint.method
+          td= endpoint.path
+          td
+            button(
+              hx-post=`/admin/endpoints/${endpoint.name}/delete`
+              hx-target="#endpoint-list"
+              hx-swap="outerHTML"
+              hx-confirm=`Remover "${endpoint.name}"?`
+            ) Remover

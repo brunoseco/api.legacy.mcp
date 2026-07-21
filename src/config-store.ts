@@ -1,7 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { appConfigSchema, type AppConfig } from "./schema.js";
 
-const DEFAULT_CONFIG_PATH = process.env.CONFIG_PATH ?? "./config/api.json";
+function defaultConfigPath(): string {
+  return process.env.CONFIG_PATH ?? "./config/api.json";
+}
 
 let cachedConfig: AppConfig | undefined;
 
@@ -38,7 +40,7 @@ function parseAndValidate(raw: string): AppConfig {
   return config;
 }
 
-export function loadConfig(path: string = DEFAULT_CONFIG_PATH): AppConfig {
+export function loadConfig(path: string = defaultConfigPath()): AppConfig {
   const raw = readFileSync(path, "utf-8");
   cachedConfig = parseAndValidate(raw);
   return cachedConfig;
@@ -48,7 +50,7 @@ export function getConfig(): AppConfig {
   return cachedConfig ?? loadConfig();
 }
 
-export function saveConfig(config: AppConfig, path: string = DEFAULT_CONFIG_PATH): void {
+export function saveConfig(config: AppConfig, path: string = defaultConfigPath()): void {
   const result = appConfigSchema.safeParse(config);
   if (!result.success) {
     const issues = result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");

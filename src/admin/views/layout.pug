@@ -1,0 +1,20 @@
+//- src/admin/views/layout.pug
+doctype html
+html(lang="pt-BR")
+  head
+    meta(charset="utf-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1")
+    title Legacy API MCP — Admin
+    script(src="/admin/public/htmx.min.js")
+    style.
+      body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+      table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+      th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #ddd; }
+      form.card, section.card { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+      textarea, input, select { width: 100%; box-sizing: border-box; margin-bottom: 0.5rem; padding: 0.4rem; }
+      button { padding: 0.5rem 1rem; cursor: pointer; }
+      .error { color: #b00020; }
+      .ok { color: #0a7a2e; }
+  body
+    h1 Legacy API MCP
+    block content
