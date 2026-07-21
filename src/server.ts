@@ -50,8 +50,35 @@ export function buildApp(): FastifyInstance {
       const server = buildMcpServer(config, { forwardAuthHeader: request.headers.authorization });
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
       reply.hijack();
-      await server.connect(transport);
-      await transport.handleRequest(request.raw, reply.raw, request.body);
+
+      // Once hijacked, Fastify no longer manages this response: if the client
+      // disconnects (or the request completes normally) the underlying socket
+      // still emits "close", so that's the one place we can reliably release
+      // the transport/server instead of leaking them until a network timeout.
+      reply.raw.on("close", () => {
+        transport.close().catch((err) => request.log.error(err, "error closing mcp transport"));
+        server.close().catch((err) => request.log.error(err, "error closing mcp server"));
+      });
+
+      try {
+        await server.connect(transport);
+        await transport.handleRequest(request.raw, reply.raw, request.body);
+      } catch (err) {
+        request.log.error(err, "error handling mcp request");
+        if (reply.raw.writableEnded) {
+          return;
+        }
+        if (!reply.raw.headersSent) {
+          reply.raw.writeHead(500, { "content-type": "application/json" });
+          reply.raw.end(
+            JSON.stringify({ jsonrpc: "2.0", error: { code: -32603, message: "internal server error" }, id: null })
+          );
+        } else {
+          // Response already started (e.g. mid-stream); can't send a fresh
+          // JSON-RPC error body, just terminate so the socket doesn't hang.
+          reply.raw.end();
+        }
+      }
     });
   });
 

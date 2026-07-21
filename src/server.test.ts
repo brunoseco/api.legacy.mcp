@@ -1,10 +1,11 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import Fastify, { type FastifyInstance } from "fastify";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import { loadConfig } from "./config-store.js";
 import { buildApp } from "./server.js";
@@ -86,6 +87,25 @@ describe("server", () => {
     expect(result.tools.map((tool) => tool.name)).toEqual(["consultar_colaborador"]);
 
     await client.close();
+  });
+
+  it("responds with a 500 instead of hanging when the mcp transport fails mid-request", async () => {
+    const handleRequestSpy = vi
+      .spyOn(StreamableHTTPServerTransport.prototype, "handleRequest")
+      .mockRejectedValueOnce(new Error("simulated transport failure"));
+
+    try {
+      const response = await fetch(`${appBaseUrl}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer valid-token" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+      });
+      expect(response.status).toBe(500);
+      const body = await response.json();
+      expect(body).toEqual({ jsonrpc: "2.0", error: { code: -32603, message: "internal server error" }, id: null });
+    } finally {
+      handleRequestSpy.mockRestore();
+    }
   });
 
   it("rejects /admin without Basic Auth", async () => {
