@@ -15,7 +15,7 @@ Quando `api.auth.type` é `"forward"`, o bridge **repassa o header `Authorizatio
 - **Regra de boot:** `api.auth.type: "forward"` com `idp.type: "none"` falha a validação do manifesto — não existe header para repassar.
 - **Manifesto (`config/api.json`):** único estado do sistema, validado inteiro com Zod no boot. Falha de validação derruba o `docker compose up`.
 - **`/mcp`:** stateless — um `McpServer` novo é montado a partir do manifesto atual a cada requisição, então mudanças feitas no `/admin` aparecem no próximo `tools/list` sem reiniciar o processo.
-- **`/admin`:** painel Pug+HTMX (sem SPA, sem build de frontend), protegido por HTTP Basic Auth com senha única (`ADMIN_PASSWORD`) — mecanismo **independente** do `idp.type` configurado para os clientes MCP. Cobre CRUD de `endpoints[]` e teste de conexão; `idp`/`api` são editados diretamente no JSON.
+- **`/admin`:** painel Pug+HTMX (sem SPA, sem build de frontend), protegido por HTTP Basic Auth com senha única (`ADMIN_PASSWORD`) — mecanismo **independente** do `idp.type` configurado para os clientes MCP. Cobre criação, listagem e remoção de `endpoints[]` (sem edição in-place) e teste de conexão; `idp`/`api` são editados diretamente no JSON.
 
 ## Como rodar
 
