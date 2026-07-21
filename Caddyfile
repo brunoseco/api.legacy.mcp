@@ -1,0 +1,5 @@
+# Substitua pelo domínio real do cliente antes de subir em produção.
+# Para teste local sem TLS, troque o bloco abaixo por ":80 { reverse_proxy app:3000 }".
+legacy-api-mcp.example.com {
+  reverse_proxy app:3000
+}

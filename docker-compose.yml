@@ -1,0 +1,34 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      - PORT=3000
+      - CONFIG_PATH=/app/config/api.json
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - ALLOW_INSECURE=${ALLOW_INSECURE:-false}
+      - STATIC_API_TOKEN=${STATIC_API_TOKEN:-}
+      - LEGACY_API_TOKEN=${LEGACY_API_TOKEN:-}
+      - LEGACY_API_PASSWORD=${LEGACY_API_PASSWORD:-}
+      - JWT_EXTERNAL_PUBLIC_KEY=${JWT_EXTERNAL_PUBLIC_KEY:-}
+    volumes:
+      - ./config:/app/config
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,33 @@
+{
+  "idp": {
+    "type": "oidc",
+    "issuer": "https://login.microsoftonline.com/SEU_TENANT_ID/v2.0",
+    "client_id": "00000000-0000-0000-0000-000000000000",
+    "audience": "api://legacy-api-mcp",
+    "user_claim": "email"
+  },
+  "api": {
+    "name": "rh-legado",
+    "base_url": "https://legado.cliente.com.br/api",
+    "auth": {
+      "type": "forward"
+    }
+  },
+  "endpoints": [
+    {
+      "name": "consultar_colaborador",
+      "description": "Retorna dados cadastrais e de jornada do colaborador pela matrícula. Use quando o usuário pedir informação de um funcionário específico.",
+      "method": "GET",
+      "path": "/colaboradores/{matricula}",
+      "input": [
+        { "name": "matricula", "type": "string", "required": true, "description": "Número de matrícula do colaborador (ex: 4521)" }
+      ],
+      "output_map": "{nome: pessoa.nomeCompleto, cargo: dadosFuncionais.cargo.descricao, situacao: dadosFuncionais.situacao}",
+      "output_fields": {
+        "nome": "Nome completo do colaborador",
+        "cargo": "Cargo atual",
+        "situacao": "Situação funcional (ativo, afastado, etc)"
+      }
+    }
+  ]
+}
