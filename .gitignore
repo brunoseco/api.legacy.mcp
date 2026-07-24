@@ -1,4 +1,52 @@
+# Dependencies
 node_modules/
+.npm/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build output
 dist/
+*.tsbuildinfo
+
+# Environment / secrets — .env.example IS tracked
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local manifest overrides (config/api.json itself stays tracked as the default)
+config/*.local.json
+config/api.json.bak
+config/api.json.tmp
+
+# Caddy state (only relevant if the named volumes are swapped for bind mounts)
+caddy_data/
+caddy_config/
+
+# Tests / coverage
+coverage/
+*.lcov
+.vitest/
+
+# Logs
 *.log
+logs/
+
+# Editors / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local agent tooling
+.claude/settings.local.json
+.superpowers/
