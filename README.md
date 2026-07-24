@@ -1,45 +1,48 @@
 # Legacy API MCP
 
-Bridge que expõe endpoints de uma API legada como *tools* de um servidor MCP (Streamable HTTP, stateless), com uma camada de autenticação configurável na frente. Projeto de estudo/validação técnica — nome puramente descritivo, sem pretensão de marca. Slug técnico: `legacy-api-mcp`.
+> **🚧 Work in progress — not production-ready yet.**
+> This project is still under active development. APIs, the manifest schema and the admin panel may change without notice. **A beta release is coming soon.**
 
-1 instância = 1 IdP + 1 API legada. Escalar para outro cliente é subir outro `docker-compose` inteiro, não multi-tenant no mesmo processo.
+Bridge that exposes endpoints of a legacy API as *tools* of an MCP server (Streamable HTTP, stateless), with a configurable authentication layer in front of it. Study / technical-validation project — the name is purely descriptive, with no branding intent. Technical slug: `legacy-api-mcp`.
 
-## Responsabilidade do modo `forward` (leia antes de usar)
+1 instance = 1 IdP + 1 legacy API. Scaling to another customer means bringing up a whole separate `docker-compose`, not multi-tenancy inside the same process.
 
-Quando `api.auth.type` é `"forward"`, o bridge **repassa o header `Authorization` recebido do cliente MCP para a API legada sem decodificar, validar ou alterar nada**. Toda a responsabilidade de validar identidade e aplicar escopo por usuário é da API legada, não deste bridge. Isso é uma decisão consciente de arquitetura, não uma omissão: o bridge não guarda estado de sessão nem interpreta claims — ele só transporta o header adiante.
+## Responsibility of `forward` mode (read before using)
 
-## Arquitetura
+When `api.auth.type` is `"forward"`, the bridge **passes the `Authorization` header received from the MCP client straight through to the legacy API, without decoding, validating or altering anything**. All responsibility for validating identity and enforcing per-user scope belongs to the legacy API, not to this bridge. This is a deliberate architectural decision, not an omission: the bridge keeps no session state and does not interpret claims — it only carries the header forward.
 
-- **Layer 1 (cliente MCP → bridge):** `idp.type` no manifesto seleciona uma de 5 estratégias (`oidc`, `none`, `static_token`, `jwt_external`, `basic`), todas implementando `AuthStrategy.authenticate(req)`. Resolvida por `src/auth/factory.ts`.
-- **Layer 2 (bridge → API legada):** `api.auth.type` (`bearer`/`basic`/`none`/`forward`) injeta uma credencial de serviço (via `secret_ref`, nome de env var) ou repassa o header original (`forward`). Nunca ambos ao mesmo tempo.
-- **Regra de boot:** `api.auth.type: "forward"` com `idp.type: "none"` falha a validação do manifesto — não existe header para repassar.
-- **Manifesto (`config/api.json`):** único estado do sistema, validado inteiro com Zod no boot. Falha de validação derruba o `docker compose up`.
-- **`/mcp`:** stateless — um `McpServer` novo é montado a partir do manifesto atual a cada requisição, então mudanças feitas no `/admin` aparecem no próximo `tools/list` sem reiniciar o processo.
-- **`/admin`:** painel Pug+HTMX (sem SPA, sem build de frontend), protegido por HTTP Basic Auth com senha única (`ADMIN_PASSWORD`) — mecanismo **independente** do `idp.type` configurado para os clientes MCP. Cobre criação, listagem e remoção de `endpoints[]` (sem edição in-place) e teste de conexão; `idp`/`api` são editados diretamente no JSON.
+## Architecture
 
-## Como rodar
+- **Layer 1 (MCP client → bridge):** `idp.type` in the manifest selects one of 5 strategies (`oidc`, `none`, `static_token`, `jwt_external`, `basic`), all implementing `AuthStrategy.authenticate(req)`. Resolved by `src/auth/factory.ts`.
+- **Layer 2 (bridge → legacy API):** `api.auth.type` (`bearer`/`basic`/`none`/`forward`) either injects a service credential (via `secret_ref`, an env var name) or forwards the original header (`forward`). Never both at the same time.
+- **Boot rule:** `api.auth.type: "forward"` combined with `idp.type: "none"` fails manifest validation — there is no header to forward.
+- **Manifest (`config/api.json`):** the single source of state for the system, validated in full with Zod at boot. A validation failure brings `docker compose up` down.
+- **`/mcp`:** stateless — a fresh `McpServer` is built from the current manifest on every request, so changes made in `/admin` show up in the next `tools/list` without restarting the process.
+- **`/admin`:** Pug+HTMX panel (no SPA, no frontend build), protected by HTTP Basic Auth with a single password (`ADMIN_PASSWORD`) — a mechanism **independent** of the `idp.type` configured for MCP clients. It covers creating, listing and removing `endpoints[]` (no in-place editing) plus a connection test; `idp`/`api` are edited directly in the JSON.
+
+## Running it
 
 ```bash
 cp .env.example .env
-# edite .env: ADMIN_PASSWORD e os secrets que seu idp.type/api.auth.type exigirem
+# edit .env: ADMIN_PASSWORD and whatever secrets your idp.type/api.auth.type require
 docker compose up --build
 ```
 
-`/admin` fica atrás do Caddy configurado no `Caddyfile` — troque o domínio de exemplo antes de ir para produção.
+`/admin` sits behind the Caddy instance configured in `Caddyfile` — replace the example domain before going to production.
 
-## Variáveis de ambiente
+## Environment variables
 
-| Variável | Obrigatória quando | Descrição |
+| Variable | Required when | Description |
 |---|---|---|
-| `ADMIN_PASSWORD` | sempre | Senha única do painel `/admin`. |
-| `ALLOW_INSECURE` | `idp.type: "none"` | Precisa ser `"true"` para o boot aceitar `idp.type: "none"`. |
-| `STATIC_API_TOKEN` (nome livre, referenciado via `token_ref`) | `idp.type: "static_token"` | Bearer token fixo esperado dos clientes MCP. |
-| `JWT_EXTERNAL_PUBLIC_KEY` (nome livre, via `public_key_ref`) | `idp.type: "jwt_external"` sem `jwks_url` | Chave pública (PEM SPKI ou JWK JSON) para verificar o JWT. |
-| `LEGACY_API_TOKEN` (nome livre, via `secret_ref`) | `api.auth.type: "bearer"` | Token de serviço enviado à API legada. |
-| `LEGACY_API_PASSWORD` (nome livre, via `secret_ref`) | `api.auth.type: "basic"` | Senha de serviço enviada à API legada. |
-| `PORT` | não | Porta HTTP do bridge (padrão 3000). |
-| `CONFIG_PATH` | não | Caminho do manifesto (padrão `./config/api.json`). |
+| `ADMIN_PASSWORD` | always | Single password for the `/admin` panel. |
+| `ALLOW_INSECURE` | `idp.type: "none"` | Must be `"true"` for boot to accept `idp.type: "none"`. |
+| `STATIC_API_TOKEN` (name is free, referenced via `token_ref`) | `idp.type: "static_token"` | Fixed bearer token expected from MCP clients. |
+| `JWT_EXTERNAL_PUBLIC_KEY` (name is free, via `public_key_ref`) | `idp.type: "jwt_external"` without `jwks_url` | Public key (PEM SPKI or JWK JSON) used to verify the JWT. |
+| `LEGACY_API_TOKEN` (name is free, via `secret_ref`) | `api.auth.type: "bearer"` | Service token sent to the legacy API. |
+| `LEGACY_API_PASSWORD` (name is free, via `secret_ref`) | `api.auth.type: "basic"` | Service password sent to the legacy API. |
+| `PORT` | no | Bridge HTTP port (defaults to 3000). |
+| `CONFIG_PATH` | no | Manifest path (defaults to `./config/api.json`). |
 
-## Fora de escopo (decisão consciente, não esquecimento)
+## Out of scope (deliberate decision, not an oversight)
 
-Banco de dados externo, HashiCorp Vault/secret manager dedicado, broker de identidade (Dex/Keycloak), React/Angular/Vue/bundler de frontend, multi-tenancy no mesmo processo, Kubernetes, `jwt_local` (bridge emitindo tokens próprios) e mTLS.
+External database, HashiCorp Vault / dedicated secret manager, identity broker (Dex/Keycloak), React/Angular/Vue/frontend bundler, multi-tenancy in the same process, Kubernetes, `jwt_local` (bridge issuing its own tokens) and mTLS.
